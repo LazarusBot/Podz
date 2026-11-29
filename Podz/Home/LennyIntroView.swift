@@ -10,6 +10,9 @@ import SwiftUI
 /// while you read. It plays once per install (`lennyIntroSeen`). Reduce Motion
 /// keeps the order and the taps, drops the rise, the hop and the blinks.
 struct LennyIntroView: View {
+    /// The session is still being read: he waits, head only, and nothing plays
+    /// (this view is replaced by a fresh one once it's read).
+    var isWaiting = false
     /// The screen is on its way out: everything fades and drifts down.
     var isLeaving = false
     var onContinue: () -> Void
@@ -88,7 +91,10 @@ struct LennyIntroView: View {
             .frame(width: proxy.size.width, height: proxy.size.height)
         }
         .contentShape(Rectangle())
-        .onTapGesture { line >= 0 ? advance() : skipToFirstLine() }
+        .onTapGesture {
+            guard !isWaiting else { return }
+            line >= 0 ? advance() : skipToFirstLine()
+        }
         .opacity(isLeaving ? 0 : 1)
         .offset(y: isLeaving && !reduceMotion ? 14 : 0)
         .background(Color.homeBackground.ignoresSafeArea())
@@ -104,7 +110,7 @@ struct LennyIntroView: View {
     // MARK: - The order of things
 
     private func start() {
-        guard !started, scenePhase == .active else { return }
+        guard !started, !isWaiting, scenePhase == .active else { return }
         started = true
         Task { await play() }
     }

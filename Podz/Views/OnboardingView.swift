@@ -93,10 +93,14 @@ struct OnboardingView: View {
             }
 
             if showsIntro {
-                LennyIntroView(isLeaving: launchLeaving) {
+                LennyIntroView(isWaiting: auth.isInitializing, isLeaving: launchLeaving) {
                     introFinished = true
                     leaveLaunch()
                 }
+                // A fresh one once the session is read: the one shown while it
+                // loads stops redrawing when Home is built under it (it froze on
+                // a blank head), so it only ever shows its first frame.
+                .id(auth.isInitializing)
                 .transition(.opacity)
             } else if showsLaunch {
                 LaunchWaitingView(
