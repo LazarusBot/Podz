@@ -1,29 +1,35 @@
 import SwiftUI
 
-/// "Lenny's pick": Lenny's disc with a small verified seal (a scalloped
-/// badge with a check) tucked against its lower right, the way the Figma
-/// lockup draws it. The seal is half the disc, centered half a disc to the
-/// right and a bit below the disc's center, with a ring of the ground around
-/// it so it reads as sitting on top. `homeText` disc and seal, `homeBackground`
-/// eyes, ring and check, so it follows light and dark. The layout box is the
-/// disc plus the part of the seal that hangs out.
+/// "Lenny's pick", the Figma lockup: Lenny's head inside a ring of the same
+/// shape (the ground showing between them), with the verified seal (a
+/// scalloped badge with a check) on the ring's lower right. Drawn in the
+/// Figma's own space (ring 140 x 127, head 100 wide at 20, 17, seal 50 at
+/// 95, 80) and scaled so the head is `size` wide. `homeText` ring, head and
+/// seal; the eyes and the check are holes or ground, so it follows light and
+/// dark.
 struct LennyPickBadge: View {
-    var size: CGFloat = 20
+    /// The head's width; the ring around it is 1.4 times that.
+    var size: CGFloat = 16
 
-    private var seal: CGFloat { size * 0.5 }
+    private var k: CGFloat { size / 100 }
 
     var body: some View {
-        LennyDisc()
-            .frame(width: size, height: size)
-            .overlay {
-                LennySeal()
-                    .frame(width: seal, height: seal)
-                    .offset(x: size * 0.5, y: size * 0.38)
-            }
-            // Room for the seal where it leaves the disc.
-            .padding(.trailing, size * 0.25)
-            .padding(.bottom, size * 0.13)
-            .accessibilityHidden(true)
+        ZStack(alignment: .topLeading) {
+            LennyRingShape()
+                .stroke(Color.homeText, lineWidth: 20 * k)
+                .clipShape(LennyRingShape())
+                .frame(width: 140 * k, height: 127 * k)
+            // LennyDisc centres the head in a square: the square's top sits
+            // 4.73 above the head's.
+            LennyDisc()
+                .frame(width: 100 * k, height: 100 * k)
+                .offset(x: 20 * k, y: (17 - 4.73) * k)
+            LennySeal()
+                .frame(width: 50 * k, height: 50 * k)
+                .offset(x: 95 * k, y: 80 * k)
+        }
+        .frame(width: 145 * k, height: 130 * k, alignment: .topLeading)
+        .accessibilityHidden(true)
     }
 }
 

@@ -35,10 +35,7 @@ struct LennyMark: View {
     private var isSorry: Bool { mood == .sorry }
 
     var body: some View {
-        Image("lenny")
-            .renderingMode(.template)
-            .resizable()
-            .scaledToFit()
+        LennyEyesShape()
             .phaseAnimator(mood == .working && !reduceMotion ? [-9.0, 9.0] : [0.0]) { view, angle in
                 view.rotationEffect(.degrees(angle))
             } animation: { _ in .easeInOut(duration: 0.7) }
@@ -96,11 +93,10 @@ struct LennyDisc: View {
     var eyesHeight: CGFloat = 1
     var eyesOpacity: Double = 1
 
-    /// The middle of the eyes in the disc (see `Lenny.svg`).
-    private let eyeCenter = UnitPoint(x: 0.5, y: 0.57)
+    private let eyeCenter = LennyGeometry.eyeCenter
 
     var body: some View {
-        Circle()
+        LennyHeadShape()
             .fill(color)
             .mask {
                 ZStack {

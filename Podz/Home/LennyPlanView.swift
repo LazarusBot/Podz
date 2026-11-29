@@ -145,7 +145,7 @@ struct LennyPlanView: View {
         let isPick = pod.map(isLennysPick) ?? false
         return HStack(spacing: 8) {
             if isPick {
-                LennyPickBadge(size: 20)
+                LennyPickBadge(size: 15)
             }
             Group {
                 if isPick, let reason = stop.pickReason {

@@ -407,7 +407,7 @@ struct LennySummaryView: View {
                         }
                         if entry.isLennysPick {
                             HStack(spacing: 6) {
-                                LennyPickBadge(size: 18)
+                                LennyPickBadge(size: 14)
                                 T("Lenny's pick")
                                     .font(AppFont.semiBoldLabel(12))
                                     .foregroundColor(.homeText)
