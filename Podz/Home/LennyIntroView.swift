@@ -92,7 +92,7 @@ struct LennyIntroView: View {
 
     /// His disc and eyes, one view that travels between his places.
     private func face(size: CGFloat) -> some View {
-        LennyDisc(mood: mood, eyesScale: 0.6 + 0.4 * eyesIn, eyesHeight: blinkHeight, eyesOpacity: eyesIn)
+        LennyDisc(mood: mood, eyesScale: 0.6 + 0.4 * eyesIn, eyesHeight: blinkHeight, eyesOpacity: eyesIn, breathes: true)
             .matchedGeometryEffect(id: "lenny", in: lennySpace)
             .frame(width: size, height: size)
             // He rises into place, a little small, and settles.
@@ -131,6 +131,8 @@ struct LennyIntroView: View {
         // A happy hop, left to finish (it lasts about 0.7 s).
         mood = .happy
         try? await Task.sleep(for: .milliseconds(800))
+        // Back to rest (he breathes again) as he glides to his first line.
+        mood = .idle
         moveTo(line: 1)
     }
 
