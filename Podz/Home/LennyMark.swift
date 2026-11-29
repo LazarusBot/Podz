@@ -97,6 +97,8 @@ struct LennyDisc: View {
     var eyesOpacity: Double = 1
     /// A slow breath at rest (for a big Lenny on his own, like the intro).
     var breathes = false
+    /// Where the eyes look, as a fraction of his size (0 = straight ahead).
+    var eyesOffset: CGSize = .zero
 
     private let eyeCenter = LennyGeometry.eyeCenter
 
@@ -107,6 +109,9 @@ struct LennyDisc: View {
                 ZStack {
                     Rectangle()
                     LennyMark(mood: mood, movesEyes: false)
+                        .visualEffect { content, proxy in
+                            content.offset(x: eyesOffset.width * proxy.size.width, y: eyesOffset.height * proxy.size.height)
+                        }
                         .scaleEffect(x: 1, y: eyesHeight, anchor: eyeCenter)
                         .scaleEffect(eyesScale, anchor: eyeCenter)
                         .opacity(eyesOpacity)

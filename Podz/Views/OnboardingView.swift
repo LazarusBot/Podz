@@ -37,6 +37,16 @@ struct OnboardingView: View {
     /// is gone, so the launch screen never flashes in under its fade.
     @State private var introFinished = false
 
+    /// Lenny's first sight. It doesn't wait for the session to be read when
+    /// the last launch was signed in (a first name is kept), so he is there
+    /// from the very first frame instead of a black screen; a signed-out result
+    /// takes him away and the onboarding shows.
+    private var showsIntro: Bool {
+        guard !introSeen else { return false }
+        if auth.isInitializing { return !firstName.isEmpty }
+        return showsLaunch
+    }
+
     /// Lenny's screen is for a signed-in user, until they tap in.
     private var showsLaunch: Bool {
         !auth.isInitializing && !launchDone && auth.isAuthenticated && !auth.justRegistered
@@ -82,7 +92,7 @@ struct OnboardingView: View {
                 OnboardingFlow()
             }
 
-            if showsLaunch && !introSeen {
+            if showsIntro {
                 LennyIntroView(isLeaving: launchLeaving) {
                     introFinished = true
                     leaveLaunch()

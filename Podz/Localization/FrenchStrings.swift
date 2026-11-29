@@ -216,7 +216,7 @@ enum FrenchStrings {
         ("Contact the hut to book a bed.", "Contacte le refuge pour réserver un lit."),
         ("No contact listed. Check it's open before you go.", "Aucun contact indiqué. Vérifie qu'il est ouvert avant d'y aller."),
         ("Volunteers edit OpenStreetMap, so details can be out of date.", "OpenStreetMap est édité par des bénévoles : les infos peuvent être périmées."),
-        ("Next", "Suivant"), ("Top", "Haut"), ("Contact the hut", "Contacter le refuge"),
+        ("Next", "Suivant"), ("Let's go", "C'est parti"), ("Tell me where you want to go. I'll find the huts and plan your stays.", "Dis-moi où tu veux aller. Je trouve les refuges et je prépare tes séjours."), ("Top", "Haut"), ("Contact the hut", "Contacter le refuge"),
 
         // Booking flow
         ("Add guest", "Ajouter des personnes"), ("Add date", "Ajouter une date"), ("Add nights", "Ajouter des nuits"),
