@@ -1,8 +1,9 @@
 import SwiftUI
 
 /// Lenny's first sight: the one time he introduces himself, on the same
-/// `homeBackground` ground as the launch screen. His disc arrives in the
-/// middle (a soft pop), his eyes come in, he blinks once and hops; then three
+/// `homeBackground` ground as the launch screen. His head rises into the
+/// middle and settles (a soft tap), his eyes come in, he blinks once and hops;
+/// once the hop is over he glides to his first line and the bubble follows; then three
 /// bubbles say who he is, what he does and where to find him, each rising in
 /// after the last has been typed (nothing already on screen moves). Lenny
 /// goes with them: he shrinks to his avatar beside the first bubble and
@@ -23,8 +24,11 @@ struct LennyIntroView: View {
     /// A blink only squashes them (never to a line): 1 = open.
     @State private var blinkHeight = 1.0
     @State private var mood = LennyMood.idle
-    /// How many bubbles have been let in.
+    /// Where his face is: 0 = the middle, big; n = beside bubble n.
     @State private var lines = 0
+    /// How many bubbles have been let in: each rises a beat after he has
+    /// glided to its row, so he leads and the words follow.
+    @State private var presented = 0
     @State private var typed = 0
     @Namespace private var lennySpace
 
@@ -58,7 +62,7 @@ struct LennyIntroView: View {
                         message: message,
                         mood: .idle,
                         showsAvatar: false,
-                        isPresent: lines > index,
+                        isPresent: presented > index,
                         onTyped: { typed = max(typed, index + 1) }
                     )
                 }
@@ -88,10 +92,12 @@ struct LennyIntroView: View {
 
     /// His disc and eyes, one view that travels between his places.
     private func face(size: CGFloat) -> some View {
-        LennyDisc(mood: mood, eyesScale: eyesIn, eyesHeight: blinkHeight, eyesOpacity: eyesIn)
+        LennyDisc(mood: mood, eyesScale: 0.6 + 0.4 * eyesIn, eyesHeight: blinkHeight, eyesOpacity: eyesIn)
             .matchedGeometryEffect(id: "lenny", in: lennySpace)
             .frame(width: size, height: size)
-            .scaleEffect(discShown || reduceMotion ? 1 : 0.7)
+            // He rises into place, a little small, and settles.
+            .scaleEffect(discShown || reduceMotion ? 1 : 0.9)
+            .offset(y: discShown || reduceMotion ? 0 : 18)
             .opacity(discShown ? 1 : 0)
             .transition(.identity)
             .accessibilityLabel(tr("Lenny"))
@@ -99,26 +105,32 @@ struct LennyIntroView: View {
 
     // MARK: - The order of things
 
-    /// Disc, eyes, blink, hop, then the first line.
+    /// Head, eyes, blink, hop, then he glides to the first line, which follows.
+    /// Each beat waits for the last to finish (the hop is never cut by the
+    /// glide), and everything springs without bounce: calm, not bouncy.
     private func play() async {
         if reduceMotion {
             discShown = true
             eyesIn = 1
             try? await Task.sleep(for: .milliseconds(400))
             lines = 1
+            presented = 1
             return
         }
-        try? await Task.sleep(for: .milliseconds(300))
-        withAnimation(.spring(response: 0.5, dampingFraction: 0.85)) { discShown = true }
-        try? await Task.sleep(for: .milliseconds(400))
-        // The eyes come in softly, from nothing.
-        withAnimation(.spring(response: 0.4, dampingFraction: 0.9)) { eyesIn = 1 }
-        try? await Task.sleep(for: .milliseconds(550))
-        await blink()
+        try? await Task.sleep(for: .milliseconds(250))
+        // He rises into the middle and settles.
+        withAnimation(.spring(response: 0.65, dampingFraction: 0.82)) { discShown = true }
         try? await Task.sleep(for: .milliseconds(200))
-        mood = .happy
         UIImpactFeedbackGenerator(style: .soft).impactOccurred()
-        try? await Task.sleep(for: .milliseconds(200))
+        try? await Task.sleep(for: .milliseconds(300))
+        // His eyes come in, from a little small, once the head has settled.
+        withAnimation(.spring(response: 0.45, dampingFraction: 0.85)) { eyesIn = 1 }
+        try? await Task.sleep(for: .milliseconds(700))
+        await blink()
+        try? await Task.sleep(for: .milliseconds(300))
+        // A happy hop, left to finish (it lasts about 0.7 s).
+        mood = .happy
+        try? await Task.sleep(for: .milliseconds(800))
         moveTo(line: 1)
     }
 
@@ -129,12 +141,22 @@ struct LennyIntroView: View {
         if !Task.isCancelled { moveTo(line: max(lines, typed + 1)) }
     }
 
-    /// The next bubble rises and Lenny glides to it.
+    /// He glides to the row first, then the bubble rises beside him: the long
+    /// first move (big, in the middle, to his avatar) is slower and softer than
+    /// the short hops from one row to the next.
     private func moveTo(line: Int) {
         if reduceMotion {
             lines = line
-        } else {
-            withAnimation(.spring(response: 0.7, dampingFraction: 0.82)) { lines = line }
+            presented = line
+            return
+        }
+        let first = lines == 0
+        withAnimation(first ? .spring(response: 0.9, dampingFraction: 0.88) : .spring(response: 0.6, dampingFraction: 0.86)) {
+            lines = line
+        }
+        Task { @MainActor in
+            try? await Task.sleep(for: .milliseconds(first ? 450 : 200))
+            presented = max(presented, line)
         }
     }
 
