@@ -7,7 +7,7 @@ import SwiftUI
 /// wait for, two lines only), with a pose per line: a hop on "Hi", then his
 /// eyes glance down to the button. It ends on **one
 /// highlighted pill**, "Let's go", in the usual pill row (the first line's pill
-/// says "Next"; a tap anywhere also moves on). He keeps breathing and blinking
+/// says "Next"; only the pill moves on). He keeps breathing and blinking
 /// while you read. It plays once per install (`lennyIntroSeen`). Reduce Motion
 /// keeps the order and the taps, drops the rise, the hop and the blinks.
 struct LennyIntroView: View {
@@ -32,8 +32,8 @@ struct LennyIntroView: View {
     @State private var line = -1
 
     private static let size: CGFloat = 160
-    /// Room for the longest line (four lines of 24), so he never moves.
-    private static let lineRoom: CGFloat = 124
+    /// Room for the longest line (four lines of 20), so he never moves.
+    private static let lineRoom: CGFloat = 104
     /// At rest he looks at you (his eyes drawn low right, brought in), and
     /// on the last line he glances down to the button.
     private static let lookAtYou = CGSize(width: -0.1, height: -0.07)
@@ -68,7 +68,7 @@ struct LennyIntroView: View {
             ZStack(alignment: .top) {
                 if line >= 0 {
                     T(Self.messages[line])
-                        .font(AppFont.semiBoldLabel(24))
+                        .font(AppFont.semiBoldLabel(20))
                         .foregroundColor(.homeText)
                         .multilineTextAlignment(.center)
                         .lineSpacing(2)
@@ -97,11 +97,6 @@ struct LennyIntroView: View {
                 .controlStackPadding()
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .contentShape(Rectangle())
-        .onTapGesture {
-            guard !isWaiting else { return }
-            line >= 0 ? advance() : skipToFirstLine()
-        }
         .opacity(isLeaving ? 0 : 1)
         .offset(y: isLeaving && !reduceMotion ? 14 : 0)
         .background(Color.homeBackground.ignoresSafeArea())
@@ -122,8 +117,7 @@ struct LennyIntroView: View {
         Task { await play() }
     }
 
-    /// A tap before the first line: everything is there at once, never a
-    /// blank head waiting.
+    /// Everything at once (Reduce Motion).
     private func skipToFirstLine() {
         started = true
         withAnimation(.spring(response: 0.45, dampingFraction: 0.85)) {
