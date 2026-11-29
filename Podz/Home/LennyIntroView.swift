@@ -1,10 +1,11 @@
 import SwiftUI
 
 /// Lenny's first sight: the one time he introduces himself. **He stays big
-/// the whole time**: his head is there from the first frame in the upper third,
-/// his eyes come in, and **each line is a bubble right under him that you tap
-/// through** (no typing to wait for, two lines only), with a pose per line: a
-/// hop on "Hi", then his eyes glance down to the button. It ends on **one
+/// the whole time**: his 160 head is there from the first frame, with his line
+/// around the optical centre, his eyes come in looking at you, and **each line
+/// is big type right under him that you tap through** (no chip, no typing to
+/// wait for, two lines only), with a pose per line: a hop on "Hi", then his
+/// eyes glance down to the button. It ends on **one
 /// highlighted pill**, "Let's go", in the usual pill row (the first line's pill
 /// says "Next"; a tap anywhere also moves on). He keeps breathing and blinking
 /// while you read. It plays once per install (`lennyIntroSeen`). Reduce Motion
@@ -25,12 +26,18 @@ struct LennyIntroView: View {
     /// The eyes' arrival: 0 = not there yet, 1 = open.
     @State private var eyesIn = 0.0
     @State private var blinkHeight = 1.0
-    @State private var eyesOffset = CGSize.zero
+    @State private var eyesOffset = Self.lookAtYou
     @State private var mood = LennyMood.idle
     /// The line on screen: -1 before the first.
     @State private var line = -1
 
-    private static let size: CGFloat = 132
+    private static let size: CGFloat = 160
+    /// Room for the longest line (four lines of 24), so he never moves.
+    private static let lineRoom: CGFloat = 124
+    /// At rest he looks at you (his eyes drawn low right, brought in), and
+    /// on the last line he glances down to the button.
+    private static let lookAtYou = CGSize(width: -0.1, height: -0.07)
+    private static let lookAtButton = CGSize(width: -0.12, height: 0.04)
     private static let messages = [
         "Hi, I'm Lenny.",
         "Tell me where you want to go. I'll find the huts and plan your stays.",
@@ -38,58 +45,58 @@ struct LennyIntroView: View {
     private var isLast: Bool { line >= Self.messages.count - 1 }
 
     var body: some View {
-        GeometryReader { proxy in
-            VStack(spacing: 0) {
-                // Lenny, big, in the upper third.
-                LennyDisc(
-                    mood: mood,
-                    eyesScale: 0.6 + 0.4 * eyesIn,
-                    eyesHeight: blinkHeight,
-                    eyesOpacity: eyesIn,
-                    breathes: true,
-                    eyesOffset: eyesOffset
-                )
-                .frame(width: Self.size, height: Self.size)
-                .scaleEffect(settled || reduceMotion ? 1 : 0.92)
-                .offset(y: settled || reduceMotion ? 0 : 12)
-                .padding(.top, proxy.size.height * 0.2)
-                .accessibilityLabel(tr("Lenny"))
+        VStack(spacing: 0) {
+            // Lenny and his line, together around the optical centre of the
+            // space above the button (about 40% down).
+            Spacer(minLength: 0)
 
-                // His line, right under him: one at a time, the old one gives way.
-                ZStack {
-                    if line >= 0 {
-                        T(Self.messages[line])
-                            .font(AppFont.regularLabel(18))
-                            .foregroundColor(.homeText)
-                            .multilineTextAlignment(.center)
-                            .lineSpacing(3)
-                            .fixedSize(horizontal: false, vertical: true)
-                            .padding(.horizontal, 22)
-                            .padding(.vertical, 16)
-                            .background(Color.homePill, in: RoundedRectangle(cornerRadius: 26, style: .continuous))
-                            .frame(maxWidth: 300)
-                            .id(line)
-                            .transition(.asymmetric(
-                                insertion: .opacity.combined(with: .offset(y: reduceMotion ? 0 : 10)),
-                                removal: .opacity
-                            ))
-                    }
+            LennyDisc(
+                mood: mood,
+                eyesScale: 0.6 + 0.4 * eyesIn,
+                eyesHeight: blinkHeight,
+                eyesOpacity: eyesIn,
+                breathes: true,
+                eyesOffset: eyesOffset
+            )
+            .frame(width: Self.size, height: Self.size)
+            .scaleEffect(settled || reduceMotion ? 1 : 0.92)
+            .offset(y: settled || reduceMotion ? 0 : 12)
+            .accessibilityLabel(tr("Lenny"))
+
+            // His line: big type right under him, no chip. Its room is
+            // kept, so he never moves when a longer line comes in.
+            ZStack(alignment: .top) {
+                if line >= 0 {
+                    T(Self.messages[line])
+                        .font(AppFont.semiBoldLabel(24))
+                        .foregroundColor(.homeText)
+                        .multilineTextAlignment(.center)
+                        .lineSpacing(2)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .frame(maxWidth: 320)
+                        .id(line)
+                        .transition(.asymmetric(
+                            insertion: .opacity.combined(with: .offset(y: reduceMotion ? 0 : 8)),
+                            removal: .opacity
+                        ))
                 }
-                .padding(.top, 28)
-                .animation(.spring(response: 0.5, dampingFraction: 0.86), value: line)
-
-                Spacer(minLength: 0)
-
-                // One action: Next, then Let's go.
-                DetailTextButton(title: isLast ? "Let's go" : "Next", isHighlighted: true, action: advance)
-                    .padding(.horizontal, 40)
-                    .opacity(line >= 0 ? 1 : 0)
-                    .animation(.smooth(duration: 0.4), value: line >= 0)
-                    .disabled(line < 0)
-                    .controlStackPadding()
             }
-            .frame(width: proxy.size.width, height: proxy.size.height)
+            .frame(maxWidth: .infinity, minHeight: Self.lineRoom, alignment: .top)
+            .padding(.top, 32)
+            .padding(.horizontal, 32)
+            .animation(.spring(response: 0.5, dampingFraction: 0.86), value: line)
+
+            Spacer(minLength: 0)
+
+            // One action: Next, then Let's go.
+            DetailTextButton(title: isLast ? "Let's go" : "Next", isHighlighted: true, action: advance)
+                .padding(.horizontal, 40)
+                .opacity(line >= 0 ? 1 : 0)
+                .animation(.smooth(duration: 0.4), value: line >= 0)
+                .disabled(line < 0)
+                .controlStackPadding()
         }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
         .contentShape(Rectangle())
         .onTapGesture {
             guard !isWaiting else { return }
@@ -157,7 +164,7 @@ struct LennyIntroView: View {
         if reduceMotion { return }
         if isLast {
             withAnimation(.spring(response: 0.5, dampingFraction: 0.8)) {
-                eyesOffset = CGSize(width: -0.03, height: 0.05)
+                eyesOffset = Self.lookAtButton
             }
         }
     }
