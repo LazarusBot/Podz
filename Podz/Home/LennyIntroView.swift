@@ -15,6 +15,9 @@ struct LennyIntroView: View {
     var onContinue: () -> Void
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.scenePhase) private var scenePhase
+    /// The sequence has started (it waits for the app to be on screen).
+    @State private var started = false
     @State private var settled = false
     /// The eyes' arrival: 0 = not there yet, 1 = open.
     @State private var eyesIn = 0.0
@@ -85,24 +88,43 @@ struct LennyIntroView: View {
             .frame(width: proxy.size.width, height: proxy.size.height)
         }
         .contentShape(Rectangle())
-        .onTapGesture { if line >= 0 { advance() } }
+        .onTapGesture { line >= 0 ? advance() : skipToFirstLine() }
         .opacity(isLeaving ? 0 : 1)
         .offset(y: isLeaving && !reduceMotion ? 14 : 0)
         .background(Color.homeBackground.ignoresSafeArea())
         .ignoresSafeArea(edges: .bottom)
-        .task { await play() }
+        // Started from here rather than `.task`: it waits until the app is
+        // really on screen (a launch in the background would play it unseen)
+        // and nothing about the view's life can cut it halfway.
+        .onAppear { start() }
+        .onChange(of: scenePhase) { _, phase in if phase == .active { start() } }
         .task { await blinkNow() }
     }
 
     // MARK: - The order of things
 
+    private func start() {
+        guard !started, scenePhase == .active else { return }
+        started = true
+        Task { await play() }
+    }
+
+    /// A tap before the first line: everything is there at once, never a
+    /// blank head waiting.
+    private func skipToFirstLine() {
+        started = true
+        withAnimation(.spring(response: 0.45, dampingFraction: 0.85)) {
+            settled = true
+            eyesIn = 1
+        }
+        line = 0
+    }
+
     /// From the first frame he is there: he settles, his eyes come in, he hops
     /// and says hi.
     private func play() async {
         if reduceMotion {
-            settled = true
-            eyesIn = 1
-            line = 0
+            skipToFirstLine()
             return
         }
         withAnimation(.spring(response: 0.6, dampingFraction: 0.82)) { settled = true }
@@ -110,7 +132,8 @@ struct LennyIntroView: View {
         UIImpactFeedbackGenerator(style: .soft).impactOccurred()
         withAnimation(.spring(response: 0.45, dampingFraction: 0.85)) { eyesIn = 1 }
         try? await Task.sleep(for: .milliseconds(450))
-        // "Hi": a hop, and the line arrives with it.
+        // "Hi": a hop, and the line arrives with it (unless a tap got there first).
+        guard line < 0 else { return }
         mood = .happy
         line = 0
         try? await Task.sleep(for: .milliseconds(850))
