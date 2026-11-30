@@ -29,7 +29,6 @@ struct OnboardingEmailStep: View {
                     keyboard: .emailAddress,
                     contentType: .emailAddress,
                     submitLabel: .continue,
-                    focusOnAppear: true,
                     onSubmit: submit,
                     trailing: { if auth.isLoading { LennyDots(color: .onbText, size: 6) } }
                 )
@@ -104,7 +103,6 @@ struct OnboardingCodeStep: View {
                     text: $code,
                     keyboard: .numberPad,
                     contentType: .oneTimeCode,
-                    focusOnAppear: true,
                     // Labelled, not a trailing closure: that would bind to
                     // the `onSubmit` parameter before it.
                     trailing: { if auth.isLoading { LennyDots(color: .onbText, size: 6) } }
