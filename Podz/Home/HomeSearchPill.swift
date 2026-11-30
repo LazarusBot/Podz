@@ -21,7 +21,7 @@ struct HomeSearchPill: View {
     private let buttonSize: CGFloat = 40
     /// Lenny's face fills the round button; while the button opens into "Ask
     /// Lenny" it steps down so the eyes stay small beside the words.
-    private var faceSize: CGFloat { offersAsk ? 22 : buttonSize }
+    private var faceSize: CGFloat { offersAsk ? 22 : 30 }
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     private let inset: CGFloat = 9
     /// Lenny's button with its label ("Ask Lenny"): it opens up to this width
@@ -75,10 +75,7 @@ struct HomeSearchPill: View {
     private func buttonContent(showsFace: Bool, showsText: Bool) -> some View {
         HStack(spacing: offersAsk ? 10 : 0) {
             // The face is drawn at the size of a disc.
-            Image("lenny")
-                .renderingMode(.template)
-                .resizable()
-                .scaledToFit()
+            LennyEyesShape()
                 .frame(width: faceSize, height: faceSize)
                 // The eyes sit right in their disc: nudged left, so there
                 // is air before "Ask Lenny".

@@ -1,151 +1,175 @@
 import SwiftUI
 
-/// Lenny's first sight: the one time he introduces himself, on the same
-/// `homeBackground` ground as the launch screen. His disc arrives in the
-/// middle (a soft pop), his eyes come in, he blinks once and hops; then three
-/// bubbles say who he is, what he does and where to find him, each rising in
-/// after the last has been typed (nothing already on screen moves). Lenny
-/// goes with them: he shrinks to his avatar beside the first bubble and
-/// glides down to sit beside each new one, always next to the line being
-/// typed. A small caption, **Nice to meet you**, lets the traveler in. It
-/// plays once per install (`lennyIntroSeen`); a later blink every few seconds
-/// keeps him alive while the lines are read. Reduce Motion keeps the order but
-/// drops the pop, the glide, the blinks and the hop.
+/// Lenny's first sight: the one time he introduces himself. **He stays big
+/// the whole time**: his 160 head is there from the first frame, with his line
+/// around the optical centre, his eyes come in looking at you, and **each line
+/// is big type right under him that you tap through** (no chip, no typing to
+/// wait for, two lines only), with a pose per line: a hop on "Hi", then his
+/// eyes glance down to the button. It ends on **one
+/// highlighted pill**, "Let's go", in the usual pill row (the first line's pill
+/// says "Next"; only the pill moves on). He keeps breathing and blinking
+/// while you read. It plays once per install (`lennyIntroSeen`). Reduce Motion
+/// keeps the order and the taps, drops the rise, the hop and the blinks.
 struct LennyIntroView: View {
+    /// The session is still being read: he waits, head only, and nothing plays
+    /// (this view is replaced by a fresh one once it's read).
+    var isWaiting = false
     /// The screen is on its way out: everything fades and drifts down.
     var isLeaving = false
     var onContinue: () -> Void
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @State private var discShown = false
-    /// The eyes' arrival: 0 = the disc is bare, 1 = they're there.
+    @Environment(\.scenePhase) private var scenePhase
+    /// The sequence has started (it waits for the app to be on screen).
+    @State private var started = false
+    @State private var settled = false
+    /// The eyes' arrival: 0 = not there yet, 1 = open.
     @State private var eyesIn = 0.0
-    /// A blink only squashes them (never to a line): 1 = open.
     @State private var blinkHeight = 1.0
+    @State private var eyesOffset = Self.lookAtYou
     @State private var mood = LennyMood.idle
-    /// How many bubbles have been let in.
-    @State private var lines = 0
-    @State private var typed = 0
-    @Namespace private var lennySpace
+    /// The line on screen: -1 before the first.
+    @State private var line = -1
 
-    private static let discSize: CGFloat = 132
+    private static let size: CGFloat = 160
+    /// Room for the longest line (four lines of 20), so he never moves.
+    private static let lineRoom: CGFloat = 104
+    /// At rest he looks at you (his eyes drawn low right, brought in), and
+    /// on the last line he glances down to the button.
+    private static let lookAtYou = CGSize(width: -0.1, height: -0.07)
+    private static let lookAtButton = CGSize(width: -0.12, height: 0.04)
     private static let messages = [
         "Hi, I'm Lenny.",
-        "I find mountain huts, plan your routes and keep track of your stays.",
-        "Just describe your trip in the search bar on Home, and I'll take it from there.",
+        "Tell me where you want to go. I'll find the huts and plan your stays.",
     ]
+    private var isLast: Bool { line >= Self.messages.count - 1 }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
+        VStack(spacing: 0) {
+            // Lenny and his line, together around the optical centre of the
+            // space above the button (about 40% down).
             Spacer(minLength: 0)
 
-            // Where he stands before the first line: the middle, big.
-            ZStack {
-                if lines == 0 { face(size: Self.discSize) }
-            }
-            .frame(maxWidth: .infinity)
-            .frame(height: Self.discSize)
-            .padding(.bottom, 56)
+            LennyDisc(
+                mood: mood,
+                eyesScale: 0.6 + 0.4 * eyesIn,
+                eyesHeight: blinkHeight,
+                eyesOpacity: eyesIn,
+                breathes: true,
+                eyesOffset: eyesOffset
+            )
+            .frame(width: Self.size, height: Self.size)
+            .scaleEffect(settled || reduceMotion ? 1 : 0.92)
+            .offset(y: settled || reduceMotion ? 0 : 12)
+            .accessibilityLabel(tr("Lenny"))
 
-            ForEach(Array(Self.messages.enumerated()), id: \.offset) { index, message in
-                HStack(alignment: .bottom, spacing: 8) {
-                    // His place beside this line: he moves here when it's his turn.
-                    ZStack {
-                        if lines - 1 == index { face(size: 30) }
-                    }
-                    .frame(width: 30, height: 30)
-                    LennyReply(
-                        message: message,
-                        mood: .idle,
-                        showsAvatar: false,
-                        isPresent: lines > index,
-                        onTyped: { typed = max(typed, index + 1) }
-                    )
+            // His line: big type right under him, no chip. Its room is
+            // kept, so he never moves when a longer line comes in.
+            ZStack(alignment: .top) {
+                if line >= 0 {
+                    T(Self.messages[line])
+                        .font(AppFont.semiBoldLabel(20))
+                        .foregroundColor(.homeText)
+                        .multilineTextAlignment(.center)
+                        .lineSpacing(2)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .frame(maxWidth: 320)
+                        .id(line)
+                        .transition(.asymmetric(
+                            insertion: .opacity.combined(with: .offset(y: reduceMotion ? 0 : 8)),
+                            removal: .opacity
+                        ))
                 }
             }
+            .frame(maxWidth: .infinity, minHeight: Self.lineRoom, alignment: .top)
+            .padding(.top, 32)
+            .padding(.horizontal, 32)
+            .animation(.spring(response: 0.5, dampingFraction: 0.86), value: line)
 
-            // Always in the layout, so nothing moves when it arrives.
-            Button(action: onContinue) {
-                CaptionLabel("Nice to meet you")
-            }
-            .buttonStyle(.plain)
-            .padding(.leading, 38 + 18)
-            .opacity(typed >= Self.messages.count ? 1 : 0)
-            .animation(.smooth(duration: 0.4), value: typed)
-            .disabled(typed < Self.messages.count)
-            .accessibilityHidden(typed < Self.messages.count)
+            Spacer(minLength: 0)
+
+            // One action: Next, then Let's go.
+            DetailTextButton(title: isLast ? "Let's go" : "Next", isHighlighted: true, action: advance)
+                .padding(.horizontal, 40)
+                .opacity(line >= 0 ? 1 : 0)
+                .animation(.smooth(duration: 0.4), value: line >= 0)
+                .disabled(line < 0)
+                .controlStackPadding()
         }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
         .opacity(isLeaving ? 0 : 1)
         .offset(y: isLeaving && !reduceMotion ? 14 : 0)
-        .padding(.horizontal, 24)
-        .padding(.bottom, 40 + 24)
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
         .background(Color.homeBackground.ignoresSafeArea())
-        .task { await play() }
-        .task(id: typed) { await advance() }
+        .ignoresSafeArea(edges: .bottom)
+        // Started from here rather than `.task`: it waits until the app is
+        // really on screen (a launch in the background would play it unseen)
+        // and nothing about the view's life can cut it halfway.
+        .onAppear { start() }
+        .onChange(of: scenePhase) { _, phase in if phase == .active { start() } }
         .task { await blinkNow() }
-    }
-
-    /// His disc and eyes, one view that travels between his places.
-    private func face(size: CGFloat) -> some View {
-        LennyDisc(mood: mood, eyesScale: eyesIn, eyesHeight: blinkHeight, eyesOpacity: eyesIn)
-            .matchedGeometryEffect(id: "lenny", in: lennySpace)
-            .frame(width: size, height: size)
-            .scaleEffect(discShown || reduceMotion ? 1 : 0.7)
-            .opacity(discShown ? 1 : 0)
-            .transition(.identity)
-            .accessibilityLabel(tr("Lenny"))
     }
 
     // MARK: - The order of things
 
-    /// Disc, eyes, blink, hop, then the first line.
+    private func start() {
+        guard !started, !isWaiting, scenePhase == .active else { return }
+        started = true
+        Task { await play() }
+    }
+
+    /// Everything at once (Reduce Motion).
+    private func skipToFirstLine() {
+        started = true
+        withAnimation(.spring(response: 0.45, dampingFraction: 0.85)) {
+            settled = true
+            eyesIn = 1
+        }
+        line = 0
+    }
+
+    /// From the first frame he is there: he settles, his eyes come in, he hops
+    /// and says hi.
     private func play() async {
         if reduceMotion {
-            discShown = true
-            eyesIn = 1
-            try? await Task.sleep(for: .milliseconds(400))
-            lines = 1
+            skipToFirstLine()
             return
         }
-        try? await Task.sleep(for: .milliseconds(300))
-        withAnimation(.spring(response: 0.5, dampingFraction: 0.85)) { discShown = true }
-        try? await Task.sleep(for: .milliseconds(400))
-        // The eyes come in softly, from nothing.
-        withAnimation(.spring(response: 0.4, dampingFraction: 0.9)) { eyesIn = 1 }
-        try? await Task.sleep(for: .milliseconds(550))
-        await blink()
-        try? await Task.sleep(for: .milliseconds(200))
-        mood = .happy
+        withAnimation(.spring(response: 0.6, dampingFraction: 0.82)) { settled = true }
+        try? await Task.sleep(for: .milliseconds(350))
         UIImpactFeedbackGenerator(style: .soft).impactOccurred()
-        try? await Task.sleep(for: .milliseconds(200))
-        moveTo(line: 1)
+        withAnimation(.spring(response: 0.45, dampingFraction: 0.85)) { eyesIn = 1 }
+        try? await Task.sleep(for: .milliseconds(450))
+        // "Hi": a hop, and the line arrives with it (unless a tap got there first).
+        guard line < 0 else { return }
+        mood = .happy
+        line = 0
+        try? await Task.sleep(for: .milliseconds(850))
+        mood = .idle
     }
 
-    /// The next bubble comes in a beat after the last was typed.
-    private func advance() async {
-        guard typed > 0, typed < Self.messages.count else { return }
-        try? await Task.sleep(for: .milliseconds(reduceMotion ? 300 : 600))
-        if !Task.isCancelled { moveTo(line: max(lines, typed + 1)) }
-    }
-
-    /// The next bubble rises and Lenny glides to it.
-    private func moveTo(line: Int) {
-        if reduceMotion {
-            lines = line
-        } else {
-            withAnimation(.spring(response: 0.7, dampingFraction: 0.82)) { lines = line }
+    /// A tap: the next line (his eyes glance down to the button), or in.
+    private func advance() {
+        guard !isLast else {
+            onContinue()
+            return
+        }
+        UIImpactFeedbackGenerator(style: .light).impactOccurred()
+        line += 1
+        if reduceMotion { return }
+        if isLast {
+            withAnimation(.spring(response: 0.5, dampingFraction: 0.8)) {
+                eyesOffset = Self.lookAtButton
+            }
         }
     }
 
     /// While the lines are read, he blinks now and then.
     private func blinkNow() async {
         guard !reduceMotion else { return }
-        // Not before the opening sequence is over.
-        try? await Task.sleep(for: .seconds(7))
+        try? await Task.sleep(for: .seconds(3))
         while !Task.isCancelled {
             await blink()
-            try? await Task.sleep(for: .milliseconds(Int.random(in: 3200...5200)))
+            try? await Task.sleep(for: .milliseconds(Int.random(in: 3000...5000)))
         }
     }
 

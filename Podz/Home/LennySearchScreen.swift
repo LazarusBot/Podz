@@ -269,6 +269,7 @@ struct LennySearchScreen: View {
                         Rectangle()
                         LennyMark(mood: mood)
                             .foregroundColor(.black)
+                            .frame(width: 30, height: 30)
                             .frame(width: 40, height: 40)
                             .padding(.leading, 9)
                             .blendMode(.destinationOut)

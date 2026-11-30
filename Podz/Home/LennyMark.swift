@@ -17,6 +17,9 @@ enum LennyMood: Equatable {
 /// changes; with Reduce Motion it stays still.
 struct LennyMark: View {
     let mood: LennyMood
+    /// Off when the whole head carries the moves (`LennyDisc`): the eyes then
+    /// only hold the error pose. On where only the eyes are drawn (a bar).
+    var movesEyes = true
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
@@ -35,11 +38,8 @@ struct LennyMark: View {
     private var isSorry: Bool { mood == .sorry }
 
     var body: some View {
-        Image("lenny")
-            .renderingMode(.template)
-            .resizable()
-            .scaledToFit()
-            .phaseAnimator(mood == .working && !reduceMotion ? [-9.0, 9.0] : [0.0]) { view, angle in
+        LennyEyesShape()
+            .phaseAnimator(mood == .working && movesEyes && !reduceMotion ? [-9.0, 9.0] : [0.0]) { view, angle in
                 view.rotationEffect(.degrees(angle))
             } animation: { _ in .easeInOut(duration: 0.7) }
             .keyframeAnimator(initialValue: Move(), trigger: reduceMotion ? .working : mood) { view, move in
@@ -52,8 +52,8 @@ struct LennyMark: View {
             } keyframes: { _ in
                 // The same tracks for every mood; a mood that doesn't use a
                 // move just keeps its values at rest.
-                let shake = mood == .sorry ? 1.0 : 0.0
-                let hop = mood == .happy ? 1.0 : 0.0
+                let shake = mood == .sorry && movesEyes ? 1.0 : 0.0
+                let hop = mood == .happy && movesEyes ? 1.0 : 0.0
                 // A shake of the head, settling.
                 KeyframeTrack(\.rotation) {
                     LinearKeyframe(-16 * shake, duration: 0.11)
@@ -95,17 +95,23 @@ struct LennyDisc: View {
     /// 1 = open; a blink squashes it (never to a line).
     var eyesHeight: CGFloat = 1
     var eyesOpacity: Double = 1
+    /// A slow breath at rest (for a big Lenny on his own, like the intro).
+    var breathes = false
+    /// Where the eyes look, as a fraction of his size (0 = straight ahead).
+    var eyesOffset: CGSize = .zero
 
-    /// The middle of the eyes in the disc (see `Lenny.svg`).
-    private let eyeCenter = UnitPoint(x: 0.5, y: 0.57)
+    private let eyeCenter = LennyGeometry.eyeCenter
 
     var body: some View {
-        Circle()
+        LennyHeadShape()
             .fill(color)
             .mask {
                 ZStack {
                     Rectangle()
-                    LennyMark(mood: mood)
+                    LennyMark(mood: mood, movesEyes: false)
+                        .visualEffect { content, proxy in
+                            content.offset(x: eyesOffset.width * proxy.size.width, y: eyesOffset.height * proxy.size.height)
+                        }
                         .scaleEffect(x: 1, y: eyesHeight, anchor: eyeCenter)
                         .scaleEffect(eyesScale, anchor: eyeCenter)
                         .opacity(eyesOpacity)
@@ -114,5 +120,81 @@ struct LennyDisc: View {
                 }
                 .compositingGroup()
             }
+            // The moods move the whole head, not only the eyes.
+            .modifier(LennyBodyMotion(mood: mood, breathes: breathes))
+    }
+}
+
+/// How Lenny's whole head moves with his mood, from its base like a body:
+/// **happy** = a hop with squash and stretch (a crouch, a stretched jump about
+/// a fifth of his height, a squashed landing, a settle); **sorry** = a shake of
+/// the head that settles into a slight slump; **working** = a slow sway from
+/// the base; **idle** = still, or a slow breath when `breathes`. Played once per
+/// mood change (the sway and the breath loop). Reduce Motion: none of it.
+private struct LennyBodyMotion: ViewModifier {
+    let mood: LennyMood
+    let breathes: Bool
+
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    private struct Move {
+        var rotation = 0.0
+        /// A fraction of his height (negative is up).
+        var lift = 0.0
+        var scaleX = 1.0
+        var scaleY = 1.0
+    }
+
+    func body(content: Content) -> some View {
+        content
+            // Working: a slow sway from the base.
+            .phaseAnimator(mood == .working && !reduceMotion ? [-5.0, 5.0] : [0.0]) { view, angle in
+                view.rotationEffect(.degrees(angle), anchor: .bottom)
+            } animation: { _ in .easeInOut(duration: 0.8) }
+            // Idle on his own: a slow breath.
+            .phaseAnimator(breathes && mood == .idle && !reduceMotion ? [1.0, 1.025] : [1.0]) { view, breath in
+                view.scaleEffect(x: 1, y: breath, anchor: .bottom)
+            } animation: { _ in .easeInOut(duration: 1.6) }
+            .keyframeAnimator(initialValue: Move(), trigger: reduceMotion ? .idle : mood) { view, move in
+                view
+                    .scaleEffect(x: move.scaleX, y: move.scaleY, anchor: .bottom)
+                    .rotationEffect(.degrees(move.rotation), anchor: .bottom)
+                    .visualEffect { content, proxy in
+                        content.offset(y: move.lift * proxy.size.height)
+                    }
+            } keyframes: { _ in
+                let hop = mood == .happy ? 1.0 : 0.0
+                let shake = mood == .sorry ? 1.0 : 0.0
+                // Hop: crouch, stretch up, land squashed, settle.
+                KeyframeTrack(\.scaleY) {
+                    SpringKeyframe(1 - 0.1 * hop - 0.04 * shake, duration: 0.12)
+                    SpringKeyframe(1 + 0.08 * hop, duration: 0.18)
+                    SpringKeyframe(1 - 0.07 * hop, duration: 0.14)
+                    SpringKeyframe(1, duration: 0.4, spring: .bouncy)
+                }
+                KeyframeTrack(\.scaleX) {
+                    SpringKeyframe(1 + 0.08 * hop, duration: 0.12)
+                    SpringKeyframe(1 - 0.05 * hop, duration: 0.18)
+                    SpringKeyframe(1 + 0.06 * hop, duration: 0.14)
+                    SpringKeyframe(1, duration: 0.4, spring: .bouncy)
+                }
+                KeyframeTrack(\.lift) {
+                    LinearKeyframe(0, duration: 0.12)
+                    SpringKeyframe(-0.2 * hop, duration: 0.2)
+                    SpringKeyframe(0, duration: 0.16)
+                    LinearKeyframe(0, duration: 0.3)
+                }
+                // Sorry: a shake of the whole head from its base, settling.
+                KeyframeTrack(\.rotation) {
+                    LinearKeyframe(-8 * shake, duration: 0.11)
+                    LinearKeyframe(7 * shake, duration: 0.14)
+                    LinearKeyframe(-5 * shake, duration: 0.14)
+                    LinearKeyframe(3 * shake, duration: 0.12)
+                    SpringKeyframe(0, duration: 0.25)
+                }
+            }
+            // Sorry, at rest: a slight slump.
+            .scaleEffect(x: 1, y: mood == .sorry ? 0.96 : 1, anchor: .bottom)
+            .animation(.smooth(duration: 0.3), value: mood == .sorry)
     }
 }

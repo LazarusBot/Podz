@@ -89,14 +89,10 @@ struct OnboardingHeroScreen<Bottom: View>: View {
     }
 
     private var lennyBadge: some View {
-        Image("lenny")
-            .renderingMode(.template)
-            .resizable()
-            .scaledToFit()
-            .foregroundColor(.onbBackground)
+        LennyDisc(color: .onbText)
             .frame(width: badgeSize, height: badgeSize)
-            .background(Color.onbText, in: Circle())
-            .overlay(Circle().strokeBorder(Color.onbBackground, lineWidth: 3))
+            // A ring of the ground around his head, so he sits on the photo's edge.
+            .background(LennyHeadShape().stroke(Color.onbBackground, lineWidth: 6))
             .accessibilityHidden(true)
     }
 }
