@@ -1,15 +1,16 @@
 import SwiftUI
 
 /// Lenny's first sight: the one time he introduces himself. **He stays big
-/// the whole time**: his 160 head is there from the first frame, with his line
-/// around the optical centre, his eyes come in looking at you, and **each line
-/// is big type right under him that you tap through** (no chip, no typing to
-/// wait for, two lines only), with a pose per line: a hop on "Hi", then his
-/// eyes glance down to the button. It ends on **one
-/// highlighted pill**, "Let's go", in the usual pill row (the first line's pill
-/// says "Next"; only the pill moves on). He keeps breathing and blinking
-/// while you read. It plays once per install (`lennyIntroSeen`). Reduce Motion
-/// keeps the order and the taps, drops the rise, the hop and the blinks.
+/// the whole time**: the whole new character (ears, face and the puddle he
+/// stands in, 176 wide) is there from the first frame, with his line around the
+/// optical centre, his eyes come in, and **each line is in his slanted bubble
+/// right under him that you tap through** (no typing to wait for, two lines
+/// only), with a pose per line: a hop on "Hi", then his eyes glance down to the
+/// button. It ends on **one highlighted pill**, "Let's go", in the usual pill row
+/// (the first line's pill says "Next"; only the pill moves on). He keeps
+/// breathing and blinking while you read. It plays once per install
+/// (`lennyIntroSeen`). Reduce Motion keeps the order and the taps, drops the
+/// rise, the hop and the blinks.
 struct LennyIntroView: View {
     /// The session is still being read: he waits, head only, and nothing plays
     /// (this view is replaced by a fresh one once it's read).
@@ -26,21 +27,20 @@ struct LennyIntroView: View {
     /// The eyes' arrival: 0 = not there yet, 1 = open.
     @State private var eyesIn = 0.0
     @State private var blinkHeight = 1.0
-    @State private var eyesOffset = Self.lookAtYou
+    @State private var eyesOffset = CGSize.zero
     @State private var mood = LennyMood.idle
     /// The line on screen: -1 before the first.
     @State private var line = -1
 
-    private static let size: CGFloat = 160
-    /// Room for the longest line (four lines of 20), so he never moves.
-    private static let lineRoom: CGFloat = 104
-    /// At rest he looks at you (his eyes drawn low right, brought in), and
-    /// on the last line he glances down to the button.
-    private static let lookAtYou = CGSize(width: -0.1, height: -0.07)
-    private static let lookAtButton = CGSize(width: -0.12, height: 0.04)
+    private static let size: CGFloat = 176
+    /// Room for the longest line's bubble (two lines of 17 and the tail), so he
+    /// never moves when it changes.
+    private static let lineRoom: CGFloat = 84
+    /// On the last line his eyes glance down to the button.
+    private static let lookAtButton = CGSize(width: 0, height: 0.05)
     private static let messages = [
-        "Hi, I'm Lenny.",
-        "Tell me where you want to go. I'll find the huts and plan your stays.",
+        "Hi, I'm Lenny!",
+        "Tell me where you want to sleep!",
     ]
     private var isLast: Bool { line >= Self.messages.count - 1 }
 
@@ -50,7 +50,7 @@ struct LennyIntroView: View {
             // space above the button (about 40% down).
             Spacer(minLength: 0)
 
-            LennyDisc(
+            LennyFigure(
                 mood: mood,
                 eyesScale: 0.6 + 0.4 * eyesIn,
                 eyesHeight: blinkHeight,
@@ -63,17 +63,17 @@ struct LennyIntroView: View {
             .offset(y: settled || reduceMotion ? 0 : 12)
             .accessibilityLabel(tr("Lenny"))
 
-            // His line: big type right under him, no chip. Its room is
+            // His line, in his slanted bubble right under him. Its room is
             // kept, so he never moves when a longer line comes in.
             ZStack(alignment: .top) {
                 if line >= 0 {
                     T(Self.messages[line])
-                        .font(AppFont.semiBoldLabel(20))
-                        .foregroundColor(.homeText)
-                        .multilineTextAlignment(.center)
-                        .lineSpacing(2)
+                        .font(AppFont.regularLabel(17))
+                        .foregroundColor(.homeBackground)
+                        .multilineTextAlignment(.leading)
                         .fixedSize(horizontal: false, vertical: true)
-                        .frame(maxWidth: 320)
+                        .frame(maxWidth: 230, alignment: .leading)
+                        .lennyBubble(fill: .homeText)
                         .id(line)
                         .transition(.asymmetric(
                             insertion: .opacity.combined(with: .offset(y: reduceMotion ? 0 : 8)),
@@ -82,7 +82,7 @@ struct LennyIntroView: View {
                 }
             }
             .frame(maxWidth: .infinity, minHeight: Self.lineRoom, alignment: .top)
-            .padding(.top, 32)
+            .padding(.top, 28)
             .padding(.horizontal, 32)
             .animation(.spring(response: 0.5, dampingFraction: 0.86), value: line)
 

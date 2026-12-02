@@ -126,7 +126,7 @@ enum FrenchStrings {
         ("One moment, I'm getting things ready.", "Un instant, je prépare tout."),
         ("One moment, {}. I'm getting things ready.", "Un instant, {1}, je prépare tout."),
         ("All good, you're all set.", "Tout est bon, c'est prêt."),
-        ("Hi, I'm Lenny.", "Salut, moi c'est Lenny."),
+        ("Hi, I'm Lenny!", "Salut, moi c'est Lenny !"),
         ("I find mountain huts, plan your routes and keep track of your stays.", "Je trouve des refuges, je prépare tes itinéraires et je garde le fil de tes séjours."),
         ("Just describe your trip in the search bar on Home, and I'll take it from there.", "Décris ton séjour dans la barre de recherche de l'accueil, je m'occupe du reste."),
         ("Nice to meet you", "Enchanté"),
@@ -216,7 +216,7 @@ enum FrenchStrings {
         ("Contact the hut to book a bed.", "Contacte le refuge pour réserver un lit."),
         ("No contact listed. Check it's open before you go.", "Aucun contact indiqué. Vérifie qu'il est ouvert avant d'y aller."),
         ("Volunteers edit OpenStreetMap, so details can be out of date.", "OpenStreetMap est édité par des bénévoles : les infos peuvent être périmées."),
-        ("Next", "Suivant"), ("Let's go", "C'est parti"), ("Tell me where you want to go. I'll find the huts and plan your stays.", "Dis-moi où tu veux aller. Je trouve les refuges et je prépare tes séjours."), ("Top", "Haut"), ("Contact the hut", "Contacter le refuge"),
+        ("Next", "Suivant"), ("Let's go", "C'est parti"), ("Tell me where you want to sleep!", "Dis-moi où tu veux dormir !"), ("Top", "Haut"), ("Contact the hut", "Contacter le refuge"),
 
         // Booking flow
         ("Add guest", "Ajouter des personnes"), ("Add date", "Ajouter une date"), ("Add nights", "Ajouter des nuits"),

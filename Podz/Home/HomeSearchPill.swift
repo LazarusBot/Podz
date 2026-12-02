@@ -18,15 +18,13 @@ struct HomeSearchPill: View {
     /// Called on the keyboard's Search key.
     var onSubmit: () -> Void = {}
 
+    /// Lenny's button is his circle-cropped head: the round button is the disc.
     private let buttonSize: CGFloat = 40
-    /// Lenny's face fills the round button; while the button opens into "Ask
-    /// Lenny" it steps down so the eyes stay small beside the words.
-    private var faceSize: CGFloat { offersAsk ? 22 : 30 }
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     private let inset: CGFloat = 9
     /// Lenny's button with its label ("Ask Lenny"): it opens up to this width
     /// while the search field has the keyboard, and is the round mark otherwise.
-    private let askWidth: CGFloat = 118
+    private let askWidth: CGFloat = 128
 
     /// Searching in the plain field (not in Lenny mode): Lenny is offered.
     private var offersAsk: Bool { isFocused.wrappedValue && !isLennyMode }
@@ -73,13 +71,13 @@ struct HomeSearchPill: View {
     /// size of the button. `showsFace` / `showsText` pick which of the two is
     /// drawn, so the same layout serves the holes and the painted eyes.
     private func buttonContent(showsFace: Bool, showsText: Bool) -> some View {
-        HStack(spacing: offersAsk ? 10 : 0) {
-            // The face is drawn at the size of a disc.
-            LennyEyesShape()
-                .frame(width: faceSize, height: faceSize)
-                // The eyes sit right in their disc: nudged left, so there
-                // is air before "Ask Lenny".
-                .offset(x: offersAsk ? -3 : 0)
+        HStack(spacing: offersAsk ? 8 : 0) {
+            // His face: the character as a hole in the disc (the eyes stay
+            // the disc's), the size of the button, clipped to its circle.
+            LennyCropFaceShape()
+                .fill(style: FillStyle(eoFill: true))
+                .clipShape(Circle())
+                .frame(width: buttonSize, height: buttonSize)
                 // One full turn as it slides across: the "roll" (Reduce
                 // Motion: it only slides).
                 .rotationEffect(.degrees(isLennyMode && !reduceMotion ? 360 : 0))

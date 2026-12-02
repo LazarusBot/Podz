@@ -3,8 +3,9 @@ import SwiftUI
 /// Lenny's side of the conversation on the search screen: the route in the
 /// pill above is what you said, and this is its answer. While Lenny works the
 /// bubble shows three bouncing dots; when the search is over the message
-/// types itself out. Flat, in the design system's `homePill`, with Lenny's
-/// mark as its avatar, which reacts to how the search went (a hop when it
+/// types itself out. In Lenny's slanted bubble (`lennyBubble`: a `homeText`
+/// parallelogram with a tail, the text in the ground color), with his
+/// circle-cropped head as its avatar, which reacts to how the search went (a hop when it
 /// found something, a shake of the head when it couldn't). Errors are said
 /// here, by Lenny. Reduce Motion drops the bounce, the typing and the moves.
 ///
@@ -56,7 +57,7 @@ struct LennyReply: View {
 
     private var avatar: some View {
         LennyDisc(mood: mood, color: isError ? .appBadgeRed : .homeText)
-            .frame(width: 30, height: 30)
+            .frame(width: 34, height: 34)
             .animation(.smooth(duration: 0.3), value: isError)
     }
 
@@ -74,24 +75,21 @@ struct LennyReply: View {
                 }
             }
         }
-        .padding(.horizontal, 18)
-        .padding(.vertical, 14)
-        .frame(minHeight: 46)
-        .background(isError ? Color.appBadgeRed : Color.homePill, in: RoundedRectangle(cornerRadius: 23, style: .continuous))
+        .lennyBubble(fill: isError ? .appBadgeRed : .homeText)
         .animation(.smooth(duration: 0.3), value: isError)
     }
 
     private func messageText(_ text: String) -> some View {
         Text(text)
             .font(AppFont.regularLabel(15))
-            .foregroundColor(isError ? .onPhoto : .homeText)
+            .foregroundColor(isError ? .onPhoto : .homeBackground)
             .multilineTextAlignment(.leading)
             .fixedSize(horizontal: false, vertical: true)
     }
 
     /// Three dots passing a bounce along.
     private var typingDots: some View {
-        LennyDots()
+        LennyDots(color: isError ? .onPhoto : .homeBackground)
             .frame(height: 18)
     }
 
