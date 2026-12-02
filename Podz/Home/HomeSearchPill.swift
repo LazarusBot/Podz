@@ -20,11 +20,13 @@ struct HomeSearchPill: View {
 
     /// Lenny's button is his circle-cropped head: the round button is the disc.
     private let buttonSize: CGFloat = 40
+    /// The avatar disc inside the opened "Ask Lenny ?" pill (3 in from the edge).
+    private let avatarSize: CGFloat = 34
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     private let inset: CGFloat = 9
     /// Lenny's button with its label ("Ask Lenny"): it opens up to this width
     /// while the search field has the keyboard, and is the round mark otherwise.
-    private let askWidth: CGFloat = 128
+    private let askWidth: CGFloat = 134
 
     /// Searching in the plain field (not in Lenny mode): Lenny is offered.
     private var offersAsk: Bool { isFocused.wrappedValue && !isLennyMode }
@@ -67,57 +69,69 @@ struct HomeSearchPill: View {
 
     private var buttonWidth: CGFloat { offersAsk ? askWidth : buttonSize }
 
-    /// The face and, once the button opens, the words: laid out in a frame the
-    /// size of the button. `showsFace` / `showsText` pick which of the two is
-    /// drawn, so the same layout serves the holes and the painted eyes.
-    private func buttonContent(showsFace: Bool, showsText: Bool) -> some View {
-        HStack(spacing: offersAsk ? 8 : 0) {
-            // His face: the character as a hole in the disc (the eyes stay
-            // the disc's), the size of the button, clipped to its circle.
-            LennyCropFaceShape()
-                .fill(style: FillStyle(eoFill: true))
-                .clipShape(Circle())
-                .frame(width: buttonSize, height: buttonSize)
-                // One full turn as it slides across: the "roll" (Reduce
-                // Motion: it only slides).
-                .rotationEffect(.degrees(isLennyMode && !reduceMotion ? 360 : 0))
-                .opacity(showsFace ? 1 : 0)
+    /// The round button's face (at rest): the character as a hole in the disc,
+    /// the eyes staying the disc's, the size of the button, clipped to its circle.
+    private var faceShape: some View {
+        LennyCropFaceShape()
+            .fill(style: FillStyle(eoFill: true))
+            .clipShape(Circle())
+            .frame(width: buttonSize, height: buttonSize)
+    }
+
+    /// What is drawn on the capsule (not cut out of it): in Lenny mode the face
+    /// painted in the ground color, and once the button opens into "Ask Lenny ?"
+    /// (the Figma pill) **his avatar disc in the ground color, the character in
+    /// the capsule's color, and the words in the ground color**.
+    private var buttonPaint: some View {
+        HStack(spacing: offersAsk ? 10 : 0) {
+            ZStack {
+                faceShape
+                    .foregroundColor(.homeBackground)
+                    // One full turn as it slides across: the "roll" (Reduce
+                    // Motion: it only slides).
+                    .rotationEffect(.degrees(isLennyMode && !reduceMotion ? 360 : 0))
+                    .opacity(isLennyMode ? 1 : 0)
+                LennyDisc(color: .homeBackground)
+                    .frame(width: avatarSize, height: avatarSize)
+                    .opacity(offersAsk ? 1 : 0)
+            }
+            .frame(width: offersAsk ? avatarSize : buttonSize, height: buttonSize)
+            .padding(.leading, offersAsk ? (buttonSize - avatarSize) / 2 : 0)
 
             if offersAsk {
-                T("Ask Lenny")
+                T("Ask Lenny ?")
                     .font(AppFont.semiBoldLabel(13))
+                    .foregroundColor(.homeBackground)
                     .lineLimit(1)
                     .fixedSize()
-                    .opacity(showsText ? 1 : 0)
                     .transition(.opacity)
             }
         }
-        .frame(width: buttonWidth, height: buttonSize)
+        .frame(width: buttonWidth, height: buttonSize, alignment: .leading)
     }
 
-    /// The `homeText` capsule with **Lenny's eyes (and the words) cut out of
-    /// it**, so the bar shows through them. In Lenny mode the button melts into
-    /// the bar, which is the same color, so a hole would vanish: there the eyes
-    /// are painted in the ground color instead (which is what a hole through the
-    /// bar would show), crossfading with the holes as the bar inverts. One
-    /// layout drives the holes and the paint, so they can't drift apart.
+    /// The `homeText` capsule. At rest **Lenny's face is cut out of it** (the
+    /// character a hole, the eyes left in) so the bar shows through. In Lenny
+    /// mode the button melts into the bar, which is the same color, so a hole
+    /// would vanish: there the face is painted in the ground color instead (what
+    /// a hole through the bar would show), crossfading with the hole as the bar
+    /// inverts. Opened into "Ask Lenny ?" it is the Figma pill: a ground-colored
+    /// avatar disc with the character in the capsule's color, and the words.
     private var buttonCapsule: some View {
         Capsule()
             .fill(Color.homeText)
             .frame(width: buttonWidth, height: buttonSize)
             .mask {
-                ZStack {
+                ZStack(alignment: .leading) {
                     Rectangle()
-                    buttonContent(showsFace: !isLennyMode, showsText: true)
+                    faceShape
                         .foregroundColor(.black)
+                        .opacity(isLennyMode || offersAsk ? 0 : 1)
                         .blendMode(.destinationOut)
                 }
                 .compositingGroup()
             }
-            .overlay {
-                buttonContent(showsFace: isLennyMode, showsText: false)
-                    .foregroundColor(.homeBackground)
-            }
+            .overlay(alignment: .leading) { buttonPaint }
             .contentShape(Capsule())
     }
 

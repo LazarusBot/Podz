@@ -120,7 +120,7 @@ enum FrenchStrings {
         ("Home", "Accueil"), ("Likes", "Favoris"), ("Profile", "Profil"),
         ("Where to tonight?", "Où ce soir ?"), ("Available tonight", "Disponibles ce soir"),
         ("See all", "Tout voir"), ("Search a region", "Chercher une région"),
-        ("Ask Lenny to find it", "Demande à Lenny de le trouver"),
+        ("Ask Lenny to find it", "Demande à Lenny de le trouver"), ("Ask Lenny ?", "Demander à Lenny ?"),
         ("Describe your trip and Lenny finds the huts", "Décris ton séjour et Lenny trouve les refuges"),
         ("Chamonix to Zermatt in 5 days", "De Chamonix à Zermatt en 5 jours"),
         ("One moment, I'm getting things ready.", "Un instant, je prépare tout."),
