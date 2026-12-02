@@ -1,77 +1,123 @@
 import SwiftUI
 
-/// Lenny's drawing (Figma "Lenny's pick", Nov 2026): a soft, slightly uneven
-/// squircle head (100 x 90.54) with two slanted pill eyes low on its right, and,
-/// for his pick, a ring of the same shape around it (140 x 127). Each shape is
-/// drawn in its own Figma box and fitted, centred, into whatever rect it gets
-/// (so a square frame shows the head centred, a little shorter than wide).
+/// Lenny's drawing (Figma "Lenny", Dec 2026): **a soft, cat-eared splat** with
+/// two slanted pill eyes. One drawing, two cuts of it:
+///
+/// - **the whole character** (`LennyFigureShape` + `LennyFigureEyesShape`): ears,
+///   face and the puddle he stands in, fitted into its own tight box. For big
+///   Lenny (the first sight, a pose, the app icon).
+/// - **the circle-cropped head** (`LennyCropBodyShape` + `LennyCropEyesShape`):
+///   the same drawing seen through a 200 x 200 box whose circle is the avatar:
+///   the head fills a round frame, the character is knocked out of the disc and
+///   his eyes are the disc's color again. For every small place he speaks
+///   (avatar, the search button).
+///
+/// The points are the Figma's own (the 200 x 200 avatar frame); each cut is
+/// fitted, centred, into whatever rect it gets (so a square frame shows the
+/// whole character centred, a bit shorter than wide).
 enum LennyGeometry {
-    static let headSize = CGSize(width: 100, height: 90.5381)
-    static let ringSize = CGSize(width: 140, height: 127)
+    /// The avatar's frame (its circle is inscribed in it).
+    static let cropBox = CGRect(x: 0, y: 0, width: 200, height: 200)
+    /// The whole character's tight box, in the same coordinates.
+    static let figureBox = CGRect(x: -14.5212, y: 24.2212, width: 247.2172, height: 222.3830)
 
-    /// Maps a point of a `box`-sized drawing into `rect`, fitted and centred.
-    static func mapper(_ box: CGSize, in rect: CGRect) -> (CGFloat, CGFloat) -> CGPoint {
+    /// Maps a point of a drawing in `box` into `rect`, fitted and centred.
+    static func mapper(_ box: CGRect, in rect: CGRect) -> (CGFloat, CGFloat) -> CGPoint {
         let scale = min(rect.width / box.width, rect.height / box.height)
-        let x0 = rect.midX - box.width * scale / 2
-        let y0 = rect.midY - box.height * scale / 2
+        let x0 = rect.midX - box.width * scale / 2 - box.minX * scale
+        let y0 = rect.midY - box.height * scale / 2 - box.minY * scale
         return { x, y in CGPoint(x: x0 + x * scale, y: y0 + y * scale) }
     }
 
-    /// The middle of the eyes in a square frame (for blinks and grow-ins).
-    static let eyeCenter = UnitPoint(x: 0.752, y: 0.655)
+    /// The middle of the eyes in a square frame (for blinks and grow-ins), for
+    /// the whole character and for the cropped head.
+    static let figureEyeCenter = UnitPoint(x: 0.6431, y: 0.4245)
+    static let cropEyeCenter = UnitPoint(x: 0.7223, y: 0.5837)
+    /// Where the whole character's feet are in a square frame, for squashes.
+    static let figureBase = UnitPoint(x: 0.5, y: 0.9498)
 }
 
-/// The head's outline (no eyes).
-struct LennyHeadShape: Shape {
-    func path(in rect: CGRect) -> Path {
-        let pt = LennyGeometry.mapper(LennyGeometry.headSize, in: rect)
+/// The drawing itself, in the 200 x 200 avatar coordinates.
+private enum LennyPaths {
+    static func body(_ pt: (CGFloat, CGFloat) -> CGPoint) -> Path {
         var p = Path()
-        p.move(to: pt(50.2539, 0.0))
-        p.addCurve(to: pt(100.0, 40.792), control1: pt(77.7279, 0.0), control2: pt(100.0, 1.98991))
-        p.addCurve(to: pt(50.2539, 90.5381), control1: pt(100.0, 88.548), control2: pt(77.7279, 90.5381))
-        p.addCurve(to: pt(0.507812, 40.792), control1: pt(22.78, 90.5381), control2: pt(-4.0453, 82.3296))
-        p.addCurve(to: pt(50.2539, 0.0), control1: pt(4.46164, 4.72607), control2: pt(22.7801, 3.25789e-05))
+        p.move(to: pt(142.58, 24.2972))
+        p.addCurve(to: pt(178.298, 74.7447), control1: pt(157.315, 26.8165), control2: pt(168.629, 77.3845))
+        p.addCurve(to: pt(211.631, 93.747), control1: pt(194.001, 70.4574), control2: pt(216.657, 64.3486))
+        p.addCurve(to: pt(162.189, 159.566), control1: pt(209.729, 104.871), control2: pt(174.134, 142.405))
+        p.addCurve(to: pt(211.631, 224.904), control1: pt(150.244, 176.728), control2: pt(282.748, 162.032))
+        p.addCurve(to: pt(124.825, 197.521), control1: pt(140.515, 287.775), control2: pt(150.494, 193.684))
+        p.addCurve(to: pt(34.9301, 233.146), control1: pt(99.1544, 201.358), control2: pt(173.333, 256.808))
+        p.addCurve(to: pt(72.0889, 155.803), control1: pt(-103.472, 209.484), control2: pt(94.8528, 166.88))
+        p.addCurve(to: pt(37.3578, 56.1924), control1: pt(49.3245, 144.725), control2: pt(23.3708, 111.37))
+        p.addCurve(to: pt(98.4288, 66.6332), control1: pt(44.2639, 28.948), control2: pt(70.7153, 64.7211))
+        p.addCurve(to: pt(142.58, 24.2972), control1: pt(113.549, 65.7637), control2: pt(130.054, 22.1557))
+        p.closeSubpath()
+        return p
+    }
+
+    static func eyes(_ pt: (CGFloat, CGFloat) -> CGPoint) -> Path {
+        var p = Path()
+        p.move(to: pt(136.859, 94.2822))
+        p.addCurve(to: pt(125.613, 108.562), control1: pt(132.135, 93.4745), control2: pt(127.099, 99.8681))
+        p.addLine(to: pt(123.264, 122.3))
+        p.addCurve(to: pt(129.128, 139.504), control1: pt(121.778, 130.994), control2: pt(124.404, 138.696))
+        p.addCurve(to: pt(140.373, 125.225), control1: pt(133.852, 140.311), control2: pt(138.886, 133.918))
+        p.addLine(to: pt(142.721, 111.487))
+        p.addCurve(to: pt(136.859, 94.2822), control1: pt(144.208, 102.793), control2: pt(141.583, 95.0902))
+        p.closeSubpath()
+        p.move(to: pt(161.07, 93.971))
+        p.addCurve(to: pt(152.289, 104.703), control1: pt(157.343, 93.3338), control2: pt(153.412, 98.139))
+        p.addLine(to: pt(150.032, 117.91))
+        p.addCurve(to: pt(154.748, 130.95), control1: pt(148.909, 124.475), control2: pt(151.021, 130.313))
+        p.addCurve(to: pt(163.528, 120.218), control1: pt(158.475, 131.587), control2: pt(162.406, 126.782))
+        p.addLine(to: pt(165.786, 107.011))
+        p.addCurve(to: pt(161.07, 93.971), control1: pt(166.908, 100.446), control2: pt(164.797, 94.6082))
         p.closeSubpath()
         return p
     }
 }
 
-/// The two eyes, in the head's box: fill them to draw them, or use them as holes.
-struct LennyEyesShape: Shape {
+// MARK: - The whole character
+
+/// The whole character's outline (no eyes).
+struct LennyFigureShape: Shape {
     func path(in rect: CGRect) -> Path {
-        let pt = LennyGeometry.mapper(LennyGeometry.headSize, in: rect)
-        var p = Path()
-        p.move(to: pt(70.0, 48.0))
-        p.addCurve(to: pt(62.6436, 55.3438), control1: pt(66.8506, 47.4616), control2: pt(63.636, 49.5387))
-        p.addLine(to: pt(61.0752, 64.5166))
-        p.addCurve(to: pt(65.5, 73.5), control1: pt(60.0828, 70.3214), control2: pt(62.3508, 72.9614))
-        p.addCurve(to: pt(72.4805, 66.4668), control1: pt(68.6493, 74.0384), control2: pt(71.488, 72.2715))
-        p.addLine(to: pt(74.0488, 57.293))
-        p.addCurve(to: pt(70.0, 48.0), control1: pt(75.0412, 51.488), control2: pt(73.1494, 48.5384))
-        p.closeSubpath()
-        p.move(to: pt(86.0, 47.999))
-        p.addCurve(to: pt(80.4287, 52.7627), control1: pt(83.5156, 47.5744), control2: pt(81.178, 48.3797))
-        p.addLine(to: pt(78.9209, 61.5811))
-        p.addCurve(to: pt(82.0, 68.5), control1: pt(78.1716, 65.9641), control2: pt(79.5156, 68.0751))
-        p.addCurve(to: pt(87.9189, 63.1191), control1: pt(84.4846, 68.9248), control2: pt(87.1696, 67.5024))
-        p.addLine(to: pt(89.4268, 54.3008))
-        p.addCurve(to: pt(86.0, 47.999), control1: pt(90.1761, 49.9176), control2: pt(88.4846, 48.4238))
-        p.closeSubpath()
-        return p
+        LennyPaths.body(LennyGeometry.mapper(LennyGeometry.figureBox, in: rect))
     }
 }
 
-/// The ring around the head in his pick (its outline; stroke it inside).
-struct LennyRingShape: Shape {
+/// The two eyes, in the whole character's box: fill them to draw them, or use
+/// them as holes.
+struct LennyFigureEyesShape: Shape {
     func path(in rect: CGRect) -> Path {
-        let pt = LennyGeometry.mapper(LennyGeometry.ringSize, in: rect)
-        var p = Path()
-        p.move(to: pt(140.0, 57.2199))
-        p.addCurve(to: pt(70.3556, 127.0), control1: pt(140.0, 124.209), control2: pt(108.819, 127.0))
-        p.addCurve(to: pt(0.711095, 57.2199), control1: pt(31.892, 127.0), control2: pt(-5.66334, 115.486))
-        p.addCurve(to: pt(70.3558, 0.0), control1: pt(6.24647, 6.62911), control2: pt(31.8922, 0.0))
-        p.addCurve(to: pt(140.0, 57.2199), control1: pt(108.819, 0.0), control2: pt(140.0, 2.7912))
-        p.closeSubpath()
+        LennyPaths.eyes(LennyGeometry.mapper(LennyGeometry.figureBox, in: rect))
+    }
+}
+
+// MARK: - The circle-cropped head
+
+/// The character as seen through the avatar's circle (outline, no eyes). It
+/// runs well outside the circle: it is meant to be knocked out of a disc.
+struct LennyCropBodyShape: Shape {
+    func path(in rect: CGRect) -> Path {
+        LennyPaths.body(LennyGeometry.mapper(LennyGeometry.cropBox, in: rect))
+    }
+}
+
+/// The two eyes, in the cropped head's box.
+struct LennyCropEyesShape: Shape {
+    func path(in rect: CGRect) -> Path {
+        LennyPaths.eyes(LennyGeometry.mapper(LennyGeometry.cropBox, in: rect))
+    }
+}
+
+/// The cropped head's face in one piece, the eyes as holes of the character
+/// (fill it with the even-odd rule): for a static face cut out of a bar.
+struct LennyCropFaceShape: Shape {
+    func path(in rect: CGRect) -> Path {
+        var p = LennyCropBodyShape().path(in: rect)
+        p.addPath(LennyCropEyesShape().path(in: rect))
         return p
     }
 }

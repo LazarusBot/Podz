@@ -262,14 +262,13 @@ struct LennySearchScreen: View {
         .padding(.trailing, 28)
         .frame(height: 60)
         .background {
-            // Lenny's eyes are cut out of the bar, so they show the page behind.
+            // Lenny's face is cut out of the bar, so it shows the page behind.
             Capsule().fill(Color.homeText)
                 .mask {
                     ZStack(alignment: .leading) {
                         Rectangle()
-                        LennyMark(mood: mood)
+                        LennyFaceCut(mood: mood)
                             .foregroundColor(.black)
-                            .frame(width: 30, height: 30)
                             .frame(width: 40, height: 40)
                             .padding(.leading, 9)
                             .blendMode(.destinationOut)

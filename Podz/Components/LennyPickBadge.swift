@@ -1,12 +1,11 @@
 import SwiftUI
 
-/// "Lenny's pick", the Figma lockup: Lenny's head inside a ring of the same
-/// shape (the ground showing between them), with the verified seal (a
-/// scalloped badge with a check) on the ring's lower right. Drawn in the
-/// Figma's own space (ring 140 x 127, head 100 wide at 20, 17, seal 50 at
-/// 95, 80) and scaled so the head is `size` wide. `homeText` ring, head and
-/// seal; the eyes and the check are holes or ground, so it follows light and
-/// dark.
+/// "Lenny's pick": Lenny's circle-cropped head inside a ring (the ground
+/// showing between them), with the verified seal (a scalloped badge with a
+/// check) on the ring's lower right. Drawn in a 145 x 140 space (ring 140,
+/// head 100 centred in it, seal 50 at 95, 80) and scaled so the head is `size`
+/// wide. `homeText` ring, head and seal; his face and the check are holes or
+/// ground, so it follows light and dark.
 struct LennyPickBadge: View {
     /// The head's width; the ring around it is 1.4 times that.
     var size: CGFloat = 16
@@ -15,20 +14,17 @@ struct LennyPickBadge: View {
 
     var body: some View {
         ZStack(alignment: .topLeading) {
-            LennyRingShape()
-                .stroke(Color.homeText, lineWidth: 20 * k)
-                .clipShape(LennyRingShape())
-                .frame(width: 140 * k, height: 127 * k)
-            // LennyDisc centres the head in a square: the square's top sits
-            // 4.73 above the head's.
+            Circle()
+                .strokeBorder(Color.homeText, lineWidth: 12 * k)
+                .frame(width: 140 * k, height: 140 * k)
             LennyDisc()
                 .frame(width: 100 * k, height: 100 * k)
-                .offset(x: 20 * k, y: (17 - 4.73) * k)
+                .offset(x: 20 * k, y: 20 * k)
             LennySeal()
                 .frame(width: 50 * k, height: 50 * k)
                 .offset(x: 95 * k, y: 80 * k)
         }
-        .frame(width: 145 * k, height: 130 * k, alignment: .topLeading)
+        .frame(width: 145 * k, height: 140 * k, alignment: .topLeading)
         .accessibilityHidden(true)
     }
 }

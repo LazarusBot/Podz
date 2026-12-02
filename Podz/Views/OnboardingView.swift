@@ -47,6 +47,14 @@ struct OnboardingView: View {
         return showsLaunch
     }
 
+    /// The app has been active at least once (see the intro's identity below).
+    @State private var sceneWasActive = false
+    @Environment(\.scenePhase) private var scenePhase
+
+    /// The intro waits (head only, nothing plays) until the session is read and
+    /// the scene is active.
+    private var introIsWaiting: Bool { auth.isInitializing || !sceneWasActive }
+
     /// Lenny's screen is for a signed-in user, until they tap in.
     private var showsLaunch: Bool {
         !auth.isInitializing && !launchDone && auth.isAuthenticated && !auth.justRegistered
@@ -93,14 +101,15 @@ struct OnboardingView: View {
             }
 
             if showsIntro {
-                LennyIntroView(isWaiting: auth.isInitializing, isLeaving: launchLeaving) {
+                LennyIntroView(isWaiting: introIsWaiting, isLeaving: launchLeaving) {
                     introFinished = true
                     leaveLaunch()
                 }
-                // A fresh one once the session is read: the one shown while it
-                // loads stops redrawing when Home is built under it (it froze on
-                // a blank head), so it only ever shows its first frame.
-                .id(auth.isInitializing)
+                // A fresh one once the session is read and the app is active: a
+                // view created before that never redraws after its first frame
+                // (it froze on a blank head), so the first one only ever shows
+                // his head, as the ground while things load.
+                .id(introIsWaiting)
                 .transition(.opacity)
             } else if showsLaunch {
                 LaunchWaitingView(
@@ -125,6 +134,9 @@ struct OnboardingView: View {
         .onChange(of: auth.profile?.fullName, initial: true) { _, fullName in
             // The first word of the name; kept until the next launch.
             if let first = fullName?.split(separator: " ").first { firstName = String(first) }
+        }
+        .onChange(of: scenePhase, initial: true) { _, phase in
+            if phase == .active { sceneWasActive = true }
         }
         .onChange(of: launchDone) { _, done in
             if done && introFinished { introSeen = true }

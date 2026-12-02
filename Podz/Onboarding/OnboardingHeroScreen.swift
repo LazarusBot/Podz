@@ -92,7 +92,7 @@ struct OnboardingHeroScreen<Bottom: View>: View {
         LennyDisc(color: .onbText)
             .frame(width: badgeSize, height: badgeSize)
             // A ring of the ground around his head, so he sits on the photo's edge.
-            .background(LennyHeadShape().stroke(Color.onbBackground, lineWidth: 6))
+            .background(Circle().stroke(Color.onbBackground, lineWidth: 6))
             .accessibilityHidden(true)
     }
 }

@@ -20,6 +20,8 @@ struct LennyMark: View {
     /// Off when the whole head carries the moves (`LennyDisc`): the eyes then
     /// only hold the error pose. On where only the eyes are drawn (a bar).
     var movesEyes = true
+    /// The eyes of the circle-cropped head (the default) or of the whole character.
+    var crop = true
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
@@ -37,8 +39,12 @@ struct LennyMark: View {
     /// that is sorry from its first frame too.
     private var isSorry: Bool { mood == .sorry }
 
+    private var eyes: AnyShape {
+        crop ? AnyShape(LennyCropEyesShape()) : AnyShape(LennyFigureEyesShape())
+    }
+
     var body: some View {
-        LennyEyesShape()
+        eyes
             .phaseAnimator(mood == .working && movesEyes && !reduceMotion ? [-9.0, 9.0] : [0.0]) { view, angle in
                 view.rotationEffect(.degrees(angle))
             } animation: { _ in .easeInOut(duration: 0.7) }
@@ -83,10 +89,10 @@ struct LennyMark: View {
     }
 }
 
-/// Lenny's disc with his eyes **cut out of it**: they are holes, so they show
-/// whatever is behind the disc (the ground in light or dark, a photo, a
-/// bubble), never a color painted on. Size it like the disc. `color` is the
-/// disc's; the eye parameters are for his intro (they come in, they blink).
+/// Lenny's circle-cropped head, the avatar: a disc with **the character knocked
+/// out of it** (so it shows whatever is behind: the ground in light or dark, a
+/// photo, a bubble) and his eyes in the disc's color. Size it like the disc.
+/// `color` is the disc's; the eye parameters are for his moods and blinks.
 struct LennyDisc: View {
     var mood: LennyMood = .idle
     var color: Color = .homeText
@@ -95,20 +101,60 @@ struct LennyDisc: View {
     /// 1 = open; a blink squashes it (never to a line).
     var eyesHeight: CGFloat = 1
     var eyesOpacity: Double = 1
-    /// A slow breath at rest (for a big Lenny on his own, like the intro).
-    var breathes = false
     /// Where the eyes look, as a fraction of his size (0 = straight ahead).
     var eyesOffset: CGSize = .zero
 
-    private let eyeCenter = LennyGeometry.eyeCenter
+    private let eyeCenter = LennyGeometry.cropEyeCenter
 
     var body: some View {
-        LennyHeadShape()
+        Circle()
             .fill(color)
             .mask {
                 ZStack {
                     Rectangle()
+                    // The character is a hole in the disc...
+                    LennyCropBodyShape()
+                        .foregroundColor(.black)
+                        .blendMode(.destinationOut)
+                    // ...and his eyes are the disc again.
                     LennyMark(mood: mood, movesEyes: false)
+                        .visualEffect { content, proxy in
+                            content.offset(x: eyesOffset.width * proxy.size.width, y: eyesOffset.height * proxy.size.height)
+                        }
+                        .scaleEffect(x: 1, y: eyesHeight, anchor: eyeCenter)
+                        .scaleEffect(eyesScale, anchor: eyeCenter)
+                        .opacity(eyesOpacity)
+                        .foregroundColor(.black)
+                }
+                .compositingGroup()
+            }
+            // The moods move the whole head, not only the eyes.
+            .modifier(LennyBodyMotion(mood: mood, breathes: false, base: .bottom))
+    }
+}
+
+/// Lenny, the whole character: ears, face and the puddle he stands in, **with
+/// his eyes cut out of him** (holes, so they show the ground). For him big and
+/// on his own (the first sight). Size it as a square: he sits centred in it, a
+/// bit shorter than wide. `breathes` is a slow breath at rest.
+struct LennyFigure: View {
+    var mood: LennyMood = .idle
+    var color: Color = .homeText
+    var eyesScale: CGFloat = 1
+    var eyesHeight: CGFloat = 1
+    var eyesOpacity: Double = 1
+    var breathes = false
+    var eyesOffset: CGSize = .zero
+
+    private let eyeCenter = LennyGeometry.figureEyeCenter
+
+    var body: some View {
+        LennyFigureShape()
+            .fill(color)
+            .mask {
+                ZStack {
+                    Rectangle()
+                    LennyMark(mood: mood, movesEyes: false, crop: false)
                         .visualEffect { content, proxy in
                             content.offset(x: eyesOffset.width * proxy.size.width, y: eyesOffset.height * proxy.size.height)
                         }
@@ -120,8 +166,23 @@ struct LennyDisc: View {
                 }
                 .compositingGroup()
             }
-            // The moods move the whole head, not only the eyes.
-            .modifier(LennyBodyMotion(mood: mood, breathes: breathes))
+            .modifier(LennyBodyMotion(mood: mood, breathes: breathes, base: LennyGeometry.figureBase))
+    }
+}
+
+/// Lenny's face for a bar: the circle-cropped head's character **as a hole**
+/// with his eyes left in (one even-odd shape), clipped to its circle. Put it,
+/// sized like the disc it replaces, in a `.destinationOut` mask to cut it out
+/// of a capsule, or paint it (`.foregroundColor`) in the ground color where
+/// the capsule has melted into the bar. It moves with `mood`.
+struct LennyFaceCut: View {
+    var mood: LennyMood = .idle
+
+    var body: some View {
+        LennyCropFaceShape()
+            .fill(style: FillStyle(eoFill: true))
+            .clipShape(Circle())
+            .modifier(LennyBodyMotion(mood: mood, breathes: false, base: .bottom))
     }
 }
 
@@ -131,9 +192,11 @@ struct LennyDisc: View {
 /// the head that settles into a slight slump; **working** = a slow sway from
 /// the base; **idle** = still, or a slow breath when `breathes`. Played once per
 /// mood change (the sway and the breath loop). Reduce Motion: none of it.
-private struct LennyBodyMotion: ViewModifier {
+struct LennyBodyMotion: ViewModifier {
     let mood: LennyMood
     let breathes: Bool
+    /// Where he stands in his frame: the squash, sway and breath pivot on it.
+    var base: UnitPoint = .bottom
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
@@ -149,16 +212,16 @@ private struct LennyBodyMotion: ViewModifier {
         content
             // Working: a slow sway from the base.
             .phaseAnimator(mood == .working && !reduceMotion ? [-5.0, 5.0] : [0.0]) { view, angle in
-                view.rotationEffect(.degrees(angle), anchor: .bottom)
+                view.rotationEffect(.degrees(angle), anchor: base)
             } animation: { _ in .easeInOut(duration: 0.8) }
             // Idle on his own: a slow breath.
             .phaseAnimator(breathes && mood == .idle && !reduceMotion ? [1.0, 1.025] : [1.0]) { view, breath in
-                view.scaleEffect(x: 1, y: breath, anchor: .bottom)
+                view.scaleEffect(x: 1, y: breath, anchor: base)
             } animation: { _ in .easeInOut(duration: 1.6) }
             .keyframeAnimator(initialValue: Move(), trigger: reduceMotion ? .idle : mood) { view, move in
                 view
-                    .scaleEffect(x: move.scaleX, y: move.scaleY, anchor: .bottom)
-                    .rotationEffect(.degrees(move.rotation), anchor: .bottom)
+                    .scaleEffect(x: move.scaleX, y: move.scaleY, anchor: base)
+                    .rotationEffect(.degrees(move.rotation), anchor: base)
                     .visualEffect { content, proxy in
                         content.offset(y: move.lift * proxy.size.height)
                     }
@@ -194,7 +257,7 @@ private struct LennyBodyMotion: ViewModifier {
                 }
             }
             // Sorry, at rest: a slight slump.
-            .scaleEffect(x: 1, y: mood == .sorry ? 0.96 : 1, anchor: .bottom)
+            .scaleEffect(x: 1, y: mood == .sorry ? 0.96 : 1, anchor: base)
             .animation(.smooth(duration: 0.3), value: mood == .sorry)
     }
 }
